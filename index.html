@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BreathHub 智能浴霸</title>
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="BreathHub" />
+  <meta name="theme-color" content="#3B9BDB" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/jquery/jquery-3.7.1.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/lucide/lucide-1.11.0.min.js"></script>
+  <script src="https://lf-code-agent.coze.cn/obj/x-ai-cn/cdn/tailwindcss/tailwindcss-browser-4.2.4.min.js"></script>
+  <style type="text/tailwindcss">
+    @theme {
+      --color-primary: #3B9BDB;
+      --color-primary-container: #E8F4FC;
+      --color-on-primary: #ffffff;
+      --color-background: #F7FAFC;
+      --color-surface: #FFFFFF;
+      --color-surface-container: #F0F7FC;
+      --color-surface-container-high: #E5F1F9;
+      --color-on-surface: #2D3748;
+      --color-on-surface-variant: #718096;
+      --color-success: #68D391;
+      --color-error: #ef4444;
+      --color-warning: #F6AD55;
+      --color-outline: #CBD5E0;
+      --color-outline-variant: #E2E8F0;
+      --radius-2xl: 1.5rem;
+      --shadow-card: 0 4px 12px rgba(0,0,0,0.06);
+      --font-sans: "Noto Sans SC", system-ui, sans-serif;
+    }
+  </style>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { 
+      height: 100%; 
+      margin: 0; 
+      padding: 0;
+      font-family: "Noto Sans SC", system-ui, sans-serif;
+      background: #F7FAFC;
+      overflow: hidden;
+    }
+    .app-container {
+      max-width: 430px;
+      height: 100%;
+      max-height: 932px;
+      margin: 0 auto;
+      background: #F7FAFC;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 20px rgba(0,0,0,0.1);
+    }
+    @media (min-width: 431px) {
+      body { background: #e5e7eb; }
+      .app-container { margin: 20px auto; border-radius: 40px; }
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      height: 6px;
+      background: linear-gradient(to right, #F6AD55, #3B9BDB);
+      border-radius: 9999px;
+      width: 100%;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 24px;
+      height: 24px;
+      background: white;
+      border-radius: 50%;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      cursor: pointer;
+    }
+    .page { display: none; flex: 1; overflow-y: auto; }
+    .page.active { display: flex; flex-direction: column; }
+    .page-content { flex: 1; overflow-y: auto; padding: 16px; padding-bottom: 80px; }
+    .light-preview { background: linear-gradient(135deg, #FFEDD5, #FEF3C7); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+  </style>
+</head>
+<body>
+<div class="app-container">
+  
+  <!-- ========== 首页 ========== -->
+  <div id="page-home" class="page active">
+    <header class="bg-background sticky top-0 z-30 h-14 flex items-center justify-between px-4">
+      <div class="w-10"></div>
+      <h1 class="text-base font-semibold text-on-surface">BreathHub</h1>
+      <button onclick="switchTab('profile')" class="w-10 h-10 flex items-center justify-center text-on-surface-variant rounded-full hover:bg-surface-container">
+        <i data-lucide="settings" class="w-5 h-5"></i>
+      </button>
+    </header>
+    
+    <div class="page-content">
+      <!-- 设备状态卡片 -->
+      <div class="bg-surface rounded-2xl shadow-card p-5 mb-4">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-primary-container flex items-center justify-center">
+              <i data-lucide="thermometer" class="w-6 h-6 text-primary"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-medium text-on-surface">智能浴霸</span>
+                <span class="px-2 py-0.5 bg-success/20 text-success text-xs rounded-full">在线</span>
+              </div>
+              <p class="text-xs text-on-surface-variant mt-0.5">客厅浴室</p>
+            </div>
+          </div>
+          <button id="powerBtn" class="w-12 h-12 rounded-full bg-primary flex items-center justify-center shadow-md active:scale-95 transition-transform">
+            <i data-lucide="power" class="w-6 h-6 text-white"></i>
+          </button>
+        </div>
+        <div class="text-center py-6 bg-gradient-to-b from-primary-container to-surface rounded-xl">
+          <p class="text-5xl font-bold text-primary">26<span class="text-2xl">°C</span></p>
+          <p class="text-sm text-on-surface-variant mt-1">当前室内温度</p>
+        </div>
+      </div>
+
+      <!-- 快速模式卡片 -->
+      <div class="bg-surface rounded-2xl shadow-card p-5 mb-4">
+        <h2 class="text-sm font-semibold text-on-surface mb-4">快速模式</h2>
+        <div class="grid grid-cols-3 gap-3">
+          <button onclick="switchTab('pre-shower')" class="flex flex-col items-center p-4 bg-gradient-to-b from-amber-50 to-white rounded-xl border border-amber-100 active:scale-95 transition-transform">
+            <div class="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center mb-2">
+              <i data-lucide="sun" class="w-6 h-6 text-amber-500"></i>
+            </div>
+            <span class="text-xs font-medium text-on-surface">浴前预热</span>
+          </button>
+          <button onclick="switchTab('shower')" class="flex flex-col items-center p-4 bg-gradient-to-b from-blue-50 to-white rounded-xl border border-blue-100 active:scale-95 transition-transform">
+            <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center mb-2">
+              <i data-lucide="droplets" class="w-6 h-6 text-blue-500"></i>
+            </div>
+            <span class="text-xs font-medium text-on-surface">浴中沉浸</span>
+          </button>
+          <button onclick="switchTab('post-shower')" class="flex flex-col items-center p-4 bg-gradient-to-b from-emerald-50 to-white rounded-xl border border-emerald-100 active:scale-95 transition-transform">
+            <div class="w-12 h-12 rounded-full bg-emerald-100 flex items-center justify-center mb-2">
+              <i data-lucide="wind" class="w-6 h-6 text-emerald-500"></i>
+            </div>
+            <span class="text-xs font-medium text-on-surface">浴后恢复</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 温度调节卡片 -->
+      <div class="bg-surface rounded-2xl shadow-card p-5 mb-4">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-semibold text-on-surface">目标温度</h2>
+          <span class="text-lg font-bold text-primary" id="tempValue">35°C</span>
+        </div>
+        <div class="relative">
+          <input type="range" min="20" max="45" value="35" id="tempSlider" class="w-full h-6 appearance-none bg-gray-200 rounded-full">
+          <div class="flex justify-between mt-2 text-xs text-on-surface-variant">
+            <span>20°C</span>
+            <span>45°C</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 预约卡片 -->
+      <div class="bg-gradient-to-r from-primary to-blue-600 rounded-2xl shadow-card p-5 mb-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
+              <i data-lucide="calendar-clock" class="w-6 h-6 text-white"></i>
+            </div>
+            <div>
+              <p class="text-white font-semibold">智能预约</p>
+              <p class="text-white/80 text-xs mt-0.5">提前预热，到家即享</p>
+            </div>
+          </div>
+          <button onclick="switchTab('pre-shower')" class="px-4 py-2 bg-white rounded-full text-primary text-sm font-medium active:scale-95 transition-transform">
+            预约
+          </button>
+        </div>
+      </div>
+
+      <!-- 使用记录 -->
+      <div class="bg-surface-container rounded-xl p-4">
+        <div class="flex items-start gap-3">
+          <div class="w-8 h-8 rounded-full bg-warning/20 flex items-center justify-center flex-shrink-0">
+            <i data-lucide="info" class="w-4 h-4 text-warning"></i>
+          </div>
+          <div>
+            <p class="text-sm font-medium text-on-surface">今日使用记录</p>
+            <p class="text-xs text-on-surface-variant mt-1">已使用 2 次 · 共节省约 15 分钟</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 浴前模式 ========== -->
+  <div id="page-pre-shower" class="page">
+    <header class="bg-background sticky top-0 z-30 h-14 flex items-center justify-between px-4">
+      <div class="w-10"></div>
+      <h1 class="text-base font-semibold text-on-surface">浴前模式</h1>
+      <div class="w-10"></div>
+    </header>
+    
+    <div class="page-content">
+      <!-- 页面说明 -->
+      <div class="bg-gradient-to-r from-amber-50 to-orange-50 rounded-xl p-4 mb-4 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
+          <i data-lucide="sun" class="w-5 h-5 text-amber-500"></i>
+        </div>
+        <div>
+          <p class="text-sm font-medium text-on-surface">预热环境预备</p>
+          <p class="text-xs text-on-surface-variant">让浴室在你进入前就准备好温度</p>
+        </div>
+      </div>
+
+      <!-- 季节预设卡片 -->
+      <div class="bg-surface rounded-2xl shadow-card p-5 mb-4">
+        <h2 class="text-sm font-semibold text-on-surface mb-4">环境预设</h2>
+        <div class="grid grid-cols-3 gap-3">
+          <button class="season-btn flex flex-col items-center p-4 rounded-xl border-2 border-primary bg-primary-container active:scale-95 transition-transform" data-season="winter" onclick="selectSeason(this)">
+            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center mb-2">
+              <i data-lucide="snowflake" class="w-5 h-5 text-blue-500"></i>
+            </div>
+            <span class="text-xs font-medium text-primary">冬季</span>
+          </button>
+          <button class="season-btn flex flex-col items-center p-4 rounded-xl border-2 border-outline bg-surface-container active:scale-95 transition-transform" data-season="spring" onclick="selectSeason(this)">
+            <div class="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center mb-2">
+              <i data-lucide="flower-2" class="w-5 h-5 text-green-500"></i>
+            </div>
+            <span class="text-xs font-medium text-on-surface">春秋</span>
+          </button>
+          <button class="season-btn flex flex-col items-center p-4 rounded-xl border-2 border-outline bg-surface-container active:scale-95 transition-transform" data-season="summer" onclick="selectSeason(this)">
+            <div class="w-10 h-10 rounded-full bg-orange-100 flex items-center justify-center mb-2">
+              <i data-lucide="sun" class="w-5 h-5 text-orange-500"></i>
+            </div>
+            <span class="text-xs font-medium text-on-surface">夏季</span>
+          </button>
+        </div>
+        <div class="mt-4 p-3 bg-surface-container rounded-lg">
+          <p class="text-xs text-on-surface-variant" id="seasonDesc">冬季模式：预热至38°C，提前15分钟启动</p>
+        </div>
+      </div>
+
+      <!-- 预约时间卡片 -->
+      <div class="bg-surface rounded-2xl shadow-card p-5 mb-4">
+        <h2 class="text-sm font-semibold text-on-surface mb-4">预约时间</h2>
+        <div class="flex items-center justify-between p-4 bg-surface-container rounded-xl mb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-primary-container flex items-center justify-center">
+              <i data-lucide="clock" class="w-5 h-5 text-primary"></i>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-on-surface">开始时间</p>
+              <p class="text-xs text-on-surface-variant">提前15分钟预热</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <p class="text-lg font-bold text-primary" id="selectedTime">18:30</p>
+            <p class="text-xs text-on-surface-variant" id="selectedDate">今天</p>
+          </div>
+        </div>
+        
+        <div class="mb-4">
+          <label class="text-xs text-on-surface-variant mb-2 block">提前预热时间</label>
+          <div class="flex gap-2">
+            <button class="preheat-btn flex-1 py-2 rounded-lg text-sm font-medium bg-primary text-white active:scale-95 transition-transform" data-min="10" onclick="selectPreheat(this)">10分钟</button>
+            <button class="preheat-btn flex-1 py-2 rounded-lg text-sm font-medium bg-surface-container text-on-surface active:scale-95 transition-transform" data-min="15" onclick="selectPreheat(this)">15分钟</button>
+            <button class="preheat-btn flex-1 py-2 rounded-lg text-sm font-medium bg-surface-container text-on-surface active:scale-95 transition-transform" data-min="30" onclick="selectPreheat(this)">30分钟</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs text-on-surface-variant mb-2 block">预约日期</label>
+          <div class="flex gap-2">
+            <button class="date-btn flex-1 py-2 rounded-lg text-sm font-medium bg-primary text-white active:scale-95 transition-transform" data-day="today" onclick="selectDate(this)">今天</button>
+            <button class="date-btn flex-1 py-2 rounded-lg text-sm font-medium bg-surface-container text-on-surface active:scale-95 transition-transform" data-day="tomorrow" onclick="selectDate(this)">明天</button>
+            <button class="date-btn flex-1 py-2 rounded-lg text-sm font-medium bg-surface-container text-on-surface active:scale-95 transition-transform" data-day="custom" onclick="selectDate(this)">自定义</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 预通风除湿卡片 -->
+      <div class="bg-surface rounded-2xl shadow-card p-5 mb-4">
+        <h2 class="text-sm font-semibold text-on-surface mb-4">环境调节</h2>
+        
+        <div class="flex items-center justify-between p-4 bg-surface-container rounded-xl mb-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+              <i data-lucide="wind" class="w-5 h-5 text-blue-500"></i>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-on-surface">预通风</p>
+              <p class="text-xs text-on-surface-variant">进入前排出浊气</p>
+            </div>
+          </div>
+          <label class="relative inline-flex cursor-pointer">
+            <input type="checkbox" class="sr-only peer" checked id="preVentToggle">
+            <div class="w-11 h-6 bg-primary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-between p-4 bg-surface-container rounded-xl mb-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
+              <i data-lucide="droplets" class="w-5 h-5 text-emerald-500"></i>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-on-surface">除湿模式</p>
+              <p class="text-xs text-on-surface-variant">降低浴室湿度</p>
+            </div>
+          </div>
+          <label class="relative inline-flex cursor-pointer">
+            <input type="checkbox" class="sr-only peer" checked id="dehumidifyToggle">
+            <div class="w-11 h-6 bg-primary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-between p-4 bg-surface-container rounded-xl">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center">
+              <i data-lucide="lightbulb" class="w-5 h-5 text-amber-500"></i>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-on-surface">柔光模式</p>
+              <p class="text-xs text-on-surface-variant">进入时自动开启暖黄灯</p>
+            </div>
+          </div>
+          <label class="relative inline-flex cursor-pointer">
+            <input type="checkbox" class="sr-only peer" checked id="softLightToggle">
+            <div class="w-11 h-6 bg-primary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+          </label>
+        </div>
+      </div>
+
+      <!-- 确认预约按钮 -->
+      <button id="bookingBtn" class="w-full py-4 bg-primary rounded-2xl text-white font-semibold shadow-lg active:scale-98 transition-transform mb-6" onclick="confirmBooking()">
+        <span class="flex items-center justify-center gap-2">
+          <i data-lucide="calendar-check" class="w-5 h-5"></i>
+          确认预约
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ========== 浴中模式 ========== -->
+  <div id="page-shower" class="page">
+    <header class="bg-background sticky top-0 z-30 h-14 flex items-center justify-between px-4">
+      <div class="w-10"></div>
+      <h1 class="text-base font-semibold text-on-surface">浴中模式</h1>
+      <div class="w-10"></div>
+    </header>
+    
+    <div class="page-content">
+      <!-- 页面说明 -->
+      <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4 mb-4 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+          <i data-lucide="droplets" class="w-5 h-5 text-blue-500"></i>
+        </div>
+        <div>
+          <p class="text-sm font-medium text-on-surface">沉浸体验模式</p>
+          <p class="text-xs text-on-surface-variant">听音乐不冷，享受沐浴时光</p>
+        </div>
+      </div>
+
+      <!-- 音频控制卡片 -->
+      <div class="bg-surface rounded-2xl shadow-card p-5 mb-4">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-semibold text-on-surface">蓝牙音频</h2>
+          <span class="px-2 py-0.5 bg-success/20 text-success text-xs rounded-full flex items-center gap-1">
+            <i data-lucide="bluetooth" class="w-3 h-3"></i>
+            已连接
+          </span>
+        </div>
+        
+        <div class="flex items-center gap-4 p-4 bg-surface-container rounded-xl mb-4">
+          <div class="w-14 h-14 rounded-lg bg-gradient-to-br from-purple-400 to-pink-400 flex items-center justify-center flex-shrink-0">
+            <i data-lucide="music" class="w-7 h-7 text-white"></i>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-on-surface truncate">正在播放：科技资讯播客</p>
+            <p class="text-xs text-on-surface-variant truncate">Episode 245 - AI新时代</p>
+          </div>
+        </div>
+
+        <!-- 播放控制 -->
+        <div class="flex items-center justify-center gap-6 mb-4">
+          <button class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center active:scale-95 transition-transform">
+            <i data-lucide="skip-back" class="w-6 h-6 text-on-surface-variant"></i>
+          </button>
+          <button class="w-16 h-16 rounded-full bg-primary flex items-center justify-center shadow-lg active:scale-95 transition-transform" id="playBtn" onclick="togglePlay()">
+            <i data-lucide="pause" class="w-8 h-8 text-white" id="playIcon"></i>
+          </button>
+          <button class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center active:scale-95 transition-transform">
+            <i data-lucide="skip-forward" class="w-6 h-6 text-on-surface-variant"></i>
+          </button>
+        </div>
+
+        <!-- 音量控制 -->
+        <div class="flex items-center gap-3">
+          <i data-lucide="volume-x" class="w-4 h-4 text-on-surface-variant"></i>
+          <input type="range" min="0" max="100" value="70" id="volumeSlider" class="flex-1 h-6 appearance-none rounded-full">
+          <i data-lucide="volume-2" class="w-4 h-4 text-on-surface-variant"></i>
+        </div>
+      </div>
+
+      <!-- 间歇辅热卡片 -->
+      <div class="bg-surface rounded-2xl shadow-card p-5 mb-4">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-semibold text-on-surface">间歇辅热</h2>
+            <span class="px-2 py-0.5 bg-warning/20 text-warning text-xs rounded-full">智能</span>
+          </div>
+          <label class="relative inline-flex cursor-pointer">
+            <input type="checkbox" class="sr-only peer" checked id="heatToggle">
+            <div class="w-11 h-6 bg-primary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+          </label>
+        </div>
+        
+        <p class="text-xs text-on-surface-variant mb-4">水流停止后自动开启35-38°C低速暖风，持续40秒</p>
+
+        <div class="p-4 bg-surface-container rounded-xl">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm text-on-surface">目标温度</span>
+            <span class="text-lg font-bold text-primary" id="heatTemp">36°C</span>
+          </div>
+          <input type="range" min="35" max="38" value="36" id="heatSlider" class="w-full h-6 appearance-none bg-gray-200 rounded-full" oninput="updateHeatTemp(this.value)">
+          <div class="flex justify-between mt-2 text-xs text-on-surface-variant">
+            <span>35°C</span>
+            <span>38°C</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 氛围灯卡片 -->
+      <div class="bg-surface rounded-2xl shadow-card p-5 mb-4">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-semibold text-on-surface">氛围灯光</h2>
+          <label class="relative inline-flex cursor-pointer">
+            <input type="checkbox" class="sr-only peer" checked id="lightToggle">
+            <div class="w-11 h-6 bg-primary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+          </label>
+        </div>
+
+        <!-- 灯光预览 -->
+        <div class="light-preview rounded-xl h-24 flex items-center justify-center mb-4" id="lightPreview">
+          <div class="text-center">
+            <i data-lucide="lightbulb" class="w-8 h-8 text-amber-500 mx-auto mb-1"></i>
+            <p class="text-sm text-amber-700 font-medium" id="lightTempText">2700K 暖黄光</p>
+          </div>
+        </div>
+
+        <div class="p-4 bg-surface-container rounded-xl">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm text-on-surface">色温调节</span>
+            <span class="text-sm font-medium text-on-surface" id="kelvinValue">2700K</span>
+          </div>
+          <input type="range" min="2700" max="4000" value="2700" step="100" id="kelvinSlider" class="w-full h-6 appearance-none bg-gradient-to-r from-amber-200 via-yellow-100 to-blue-100 rounded-full" oninput="updateKelvin(this.value)">
+          <div class="flex justify-between mt-2 text-xs">
+            <span class="text-amber-600">2700K 暖</span>
+            <span class="text-blue-600">4000K 白</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== 浴后模式 ========== -->
+  <div id="page-post-shower" class="page">
+    <header class="bg-background sticky top-0 z-30 h-14 flex items-center justify-between px-4">
+      <div class="w-10"></div>
+      <h1 class="text-base font-semibold text-on-surface">浴后模式</h1>
+      <div class="w-10"></div>
+    </header>
+    
+    <div class="page-content">
+      <!-- 页面说明 -->
+      <div class="bg-gradient-to-r from-emerald-50 to-teal-50 rounded-xl p-4 mb-4 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0">
+          <i data-lucide="wind" class="w-5 h-5 text-emerald-500"></i>
+        </div>
+        <div>
+          <p class="text-sm font-medium text-on-surface">空间恢复模式</p>
+          <p class="text-xs text-on-surface-variant">镜子清晰、地面干爽、空气清新</p>
+        </div>
+      </div>
+
+      <!-- 除雾换气卡片 -->
+      <div class="bg-surface rounded-2xl shadow-card p-5 mb-4">
+        <h2 class="text-sm font-semibold text-on-surface mb-4">除雾与换气</h2>
+        
+        <div class="flex items-center justify-between p-4 bg-surface-container rounded-xl mb-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+              <i data-lucide="scan" class="w-5 h-5 text-blue-500"></i>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-on-surface">定向除雾</p>
+              <p class="text-xs text-on-surface-variant">暖风吹向镜面，快速除雾</p>
+            </div>
+          </div>
+          <label class="relative inline-flex cursor-pointer">
+            <input type="checkbox" class="sr-only peer" checked id="defogToggle">
+            <div class="w-11 h-6 bg-primary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+          </label>
+        </div>
+
+        <div class="p-4 bg-surface-container rounded-xl mb-3">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-cyan-100 flex items-center justify-center">
+                <i data-lucide="refresh-cw" class="w-5 h-5 text-cyan-500"></i>
+              </div>
+              <div>
+                <p class="text-sm font-medium text-on-surface">延时换气</p>
+                <p class="text-xs text-on-surface-variant">排出湿气，保持空气流通</p>
+              </div>
+            </div>
+            <label class="relative inline-flex cursor-pointer">
+              <input type="checkbox" class="sr-only peer" checked id="ventToggle">
+              <div class="w-11 h-6 bg-primary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-on-surface-variant">运行时长：</span>
+            <div class="flex gap-1">
+              <button class="vent-btn px-3 py-1 rounded text-xs bg-primary text-white active:scale-95 transition-transform" data-min="15" onclick="selectVent(this)">15分钟</button>
+              <button class="vent-btn px-3 py-1 rounded text-xs bg-white text-on-surface active:scale-95 transition-transform" data-min="30" onclick="selectVent(this)">30分钟</button>
+              <button class="vent-btn px-3 py-1 rounded text-xs bg-white text-on-surface active:scale-95 transition-transform" data-min="60" onclick="selectVent(this)">60分钟</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between p-4 bg-surface-container rounded-xl">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center">
+              <i data-lucide="sparkles" class="w-5 h-5 text-purple-500"></i>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-on-surface">UV除菌</p>
+              <p class="text-xs text-on-surface-variant">等离子杀菌，保持卫生</p>
+            </div>
+          </div>
+          <label class="relative inline-flex cursor-pointer">
+            <input type="checkbox" class="sr-only peer" checked id="sterilizeToggle">
+            <div class="w-11 h-6 bg-primary rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all"></div>
+          </label>
+        </div>
+      </div>
+
+      <!-- 低位吹干卡片 -->
+      <div class="bg-surface rounded-2xl shadow-card p-5 mb-4">
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-semibold text-on-surface">低位吹干</h2>
+            <span class="px-2 py-0.5 bg-emerald-100 text-emerald-600 text-xs rounded-full">低位关怀</span>
+          </div>
+        </div>
+
+        <p class="text-xs text-on-surface-variant mb-4">25-50cm低位暖风，覆盖宠物/脚部活动区域</p>
+
+        <!-- 模式选择 -->
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <button class="mode-btn flex flex-col items-center p-4 rounded-xl border-2 border-primary bg-primary-container active:scale-95 transition-transform" data-mode="pet" onclick="selectMode(this)">
+            <div class="w-12 h-12 rounded-full bg-orange-100 flex items-center justify-center mb-2">
+              <i data-lucide="dog" class="w-6 h-6 text-orange-500"></i>
+            </div>
+            <span class="text-sm font-medium text-primary">宠物模式</span>
+            <span class="text-xs text-on-surface-variant mt-0.5">低噪·安全</span>
+          </button>
+          <button class="mode-btn flex flex-col items-center p-4 rounded-xl border-2 border-outline bg-surface-container active:scale-95 transition-transform" data-mode="foot" onclick="selectMode(this)">
+            <div class="w-12 h-12 rounded-full bg-amber-100 flex items-center justify-center mb-2">
+              <i data-lucide="footprints" class="w-6 h-6 text-amber-500"></i>
+            </div>
+            <span class="text-sm font-medium text-on-surface">脚部模式</span>
+            <span class="text-xs text-on-surface-variant mt-0.5">快速干燥</span>
+          </button>
+        </div>
+
+        <!-- 风速控制 -->
+        <div class="p-4 bg-surface-container rounded-xl">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-sm text-on-surface">风速调节</span>
+            <span class="text-sm font-medium text-primary" id="fanSpeed">中速</span>
+          </div>
+          <input type="range" min="1" max="3" value="2" id="fanSlider" class="w-full h-6 appearance-none bg-gray-200 rounded-full" oninput="updateFanSpeed(this.value)">
+          <div class="flex justify-between mt-2 text-xs text-on-surface-variant">
+            <span>低速</span>
+            <span>中速</span>
+            <span>高速</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 一键启动按钮 -->
+      <button class="w-full py-4 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-2xl text-white font-semibold shadow-lg active:scale-98 transition-transform mb-6" onclick="showToast('浴后恢复已启动')">
+        <span class="flex items-center justify-center gap-2">
+          <i data-lucide="play" class="w-5 h-5"></i>
+          一键启动浴后恢复
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ========== 个人中心 ========== -->
+  <div id="page-profile" class="page">
+    <header class="bg-background sticky top-0 z-30 h-14 flex items-center justify-between px-4">
+      <div class="w-10"></div>
+      <h1 class="text-base font-semibold text-on-surface">我的</h1>
+      <button class="w-10 h-10 flex items-center justify-center text-on-surface-variant rounded-full">
+        <i data-lucide="ellipsis-vertical" class="w-5 h-5"></i>
+      </button>
+    </header>
+    
+    <div class="page-content">
+      <!-- 用户信息卡片 -->
+      <div class="bg-gradient-to-b from-primary-container to-background rounded-2xl p-5 mb-4">
+        <div class="flex items-center gap-4">
+          <div class="relative">
+            <div class="w-16 h-16 rounded-full bg-primary flex items-center justify-center">
+              <span class="text-2xl font-bold text-white">初</span>
+            </div>
+            <button class="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-white shadow-md flex items-center justify-center">
+              <i data-lucide="pencil" class="w-3.5 h-3.5 text-on-surface-variant"></i>
+            </button>
+          </div>
+          <div class="flex-1">
+            <h2 class="text-lg font-semibold text-on-surface">小初</h2>
+            <p class="text-sm text-on-surface-variant">ID: 888888</p>
+          </div>
+          <i data-lucide="chevron-right" class="w-5 h-5 text-on-surface-variant"></i>
+        </div>
+      </div>
+
+      <!-- 设备卡片 -->
+      <div class="bg-surface rounded-2xl shadow-card p-5 mb-4">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-sm font-semibold text-on-surface">我的设备</h3>
+          <button class="text-sm text-primary">添加设备</button>
+        </div>
+        
+        <div class="flex items-center justify-between p-4 bg-surface-container rounded-xl mb-3">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-primary-container flex items-center justify-center">
+              <i data-lucide="smart-home" class="w-6 h-6 text-primary"></i>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-on-surface">智能浴霸</p>
+              <p class="text-xs text-on-surface-variant">客厅浴室 · 在线</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 bg-success/20 text-success text-xs rounded-full">在线</span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-on-surface-variant"></i>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between p-4 bg-surface-container rounded-xl">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-surface flex items-center justify-center border border-outline">
+              <i data-lucide="plus" class="w-6 h-6 text-on-surface-variant"></i>
+            </div>
+            <div>
+              <p class="text-sm font-medium text-on-surface">添加新设备</p>
+              <p class="text-xs text-on-surface-variant">连接更多BreathHub设备</p>
+            </div>
+          </div>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-on-surface-variant"></i>
+        </div>
+      </div>
+
+      <!-- 使用记录卡片 -->
+      <div class="bg-surface rounded-2xl shadow-card p-5 mb-4">
+        <h3 class="text-sm font-semibold text-on-surface mb-4">使用记录</h3>
+        
+        <div class="space-y-3">
+          <div class="flex items-center gap-3 p-3 bg-surface-container rounded-xl">
+            <div class="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center flex-shrink-0">
+              <i data-lucide="check" class="w-5 h-5 text-emerald-500"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-medium text-on-surface">浴后恢复完成</p>
+              <p class="text-xs text-on-surface-variant">今天 18:45 · 运行时长45分钟</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 p-3 bg-surface-container rounded-xl">
+            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">
+              <i data-lucide="sun" class="w-5 h-5 text-blue-500"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-medium text-on-surface">浴前预热</p>
+              <p class="text-xs text-on-surface-variant">今天 18:15 · 提前15分钟</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 p-3 bg-surface-container rounded-xl">
+            <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center flex-shrink-0">
+              <i data-lucide="droplets" class="w-5 h-5 text-amber-500"></i>
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm font-medium text-on-surface">浴中沉浸</p>
+              <p class="text-xs text-on-surface-variant">今天 18:30 · 运行时长15分钟</p>
+            </div>
+          </div>
+        </div>
+
+        <button class="w-full mt-4 py-2 text-sm text-primary font-medium">查看全部记录</button>
+      </div>
+
+      <!-- 设置列表 -->
+      <div class="bg-surface rounded-2xl shadow-card overflow-hidden mb-4">
+        <a href="#" class="flex items-center gap-3 p-4 hover:bg-surface-container transition-colors">
+          <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+            <i data-lucide="help-circle" class="w-5 h-5 text-blue-500"></i>
+          </div>
+          <span class="flex-1 text-sm font-medium text-on-surface">帮助中心</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-on-surface-variant"></i>
+        </a>
+        
+        <div class="h-px bg-outline-variant/30 mx-4"></div>
+        
+        <a href="#" class="flex items-center gap-3 p-4 hover:bg-surface-container transition-colors">
+          <div class="w-10 h-10 rounded-full bg-purple-100 flex items-center justify-center">
+            <i data-lucide="diamond" class="w-5 h-5 text-purple-500"></i>
+          </div>
+          <span class="flex-1 text-sm font-medium text-on-surface">关于我们</span>
+          <span class="text-xs text-on-surface-variant mr-1">v1.0.0</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-on-surface-variant"></i>
+        </a>
+        
+        <div class="h-px bg-outline-variant/30 mx-4"></div>
+        
+        <a href="#" class="flex items-center gap-3 p-4 hover:bg-surface-container transition-colors">
+          <div class="w-10 h-10 rounded-full bg-cyan-100 flex items-center justify-center">
+            <i data-lucide="file-text" class="w-5 h-5 text-cyan-500"></i>
+          </div>
+          <span class="flex-1 text-sm font-medium text-on-surface">用户协议</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-on-surface-variant"></i>
+        </a>
+      </div>
+
+      <!-- 退出登录 -->
+      <button class="w-full py-3 bg-surface rounded-xl text-error font-medium shadow-sm mb-6" onclick="showToast('已退出登录')">
+        退出登录
+      </button>
+    </div>
+  </div>
+
+  <!-- ========== 底部Tab导航 ========== -->
+  <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 bg-surface flex justify-around items-center h-14 pb-safe border-t border-outline-variant/20" style="padding-bottom: env(safe-area-inset-bottom);">
+    <button onclick="switchTab('home')" class="tab-btn flex flex-col items-center gap-0.5 px-5 py-1.5 text-primary" data-tab="home">
+      <i data-lucide="home" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">首页</span>
+    </button>
+    <button onclick="switchTab('pre-shower')" class="tab-btn flex flex-col items-center gap-0.5 px-5 py-1.5 text-on-surface-variant" data-tab="pre-shower">
+      <i data-lucide="sun" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">浴前</span>
+    </button>
+    <button onclick="switchTab('shower')" class="tab-btn flex flex-col items-center gap-0.5 px-5 py-1.5 text-on-surface-variant" data-tab="shower">
+      <i data-lucide="droplets" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">浴中</span>
+    </button>
+    <button onclick="switchTab('post-shower')" class="tab-btn flex flex-col items-center gap-0.5 px-5 py-1.5 text-on-surface-variant" data-tab="post-shower">
+      <i data-lucide="wind" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">浴后</span>
+    </button>
+    <button onclick="switchTab('profile')" class="tab-btn flex flex-col items-center gap-0.5 px-5 py-1.5 text-on-surface-variant" data-tab="profile">
+      <i data-lucide="user" class="w-5 h-5"></i>
+      <span class="text-[10px] font-bold tracking-wide">我的</span>
+    </button>
+  </nav>
+
+  <!-- Toast提示 -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 px-6 py-3 bg-gray-800 text-white text-sm rounded-full shadow-lg z-50 opacity-0 transition-opacity duration-300 pointer-events-none">
+    <span id="toastText"></span>
+  </div>
+
+</div>
+
+<script>
+  // 初始化Lucide图标
+  lucide.createIcons();
+
+  // ── Tab切换 ──────────────────────────────────────────────
+  function switchTab(tabName) {
+    document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+    const target = document.getElementById('page-' + tabName);
+    target.classList.add('active');
+    // 滚动到顶部
+    const content = target.querySelector('.page-content');
+    if (content) content.scrollTop = 0;
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.toggle('text-primary', btn.dataset.tab === tabName);
+      btn.classList.toggle('text-on-surface-variant', btn.dataset.tab !== tabName);
+    });
+    lucide.createIcons();
+  }
+
+  // ── Toast提示 ─────────────────────────────────────────────
+  function showToast(message) {
+    const toast = document.getElementById('toast');
+    document.getElementById('toastText').textContent = message;
+    toast.style.opacity = '1';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => { toast.style.opacity = '0'; }, 2000);
+  }
+
+  // ── 电源按钮 ──────────────────────────────────────────────
+  let isPowerOn = true;
+  document.getElementById('powerBtn').addEventListener('click', function() {
+    isPowerOn = !isPowerOn;
+    this.classList.toggle('bg-primary', isPowerOn);
+    this.classList.toggle('bg-gray-400', !isPowerOn);
+    showToast(isPowerOn ? '浴霸已开启' : '浴霸已关闭');
+  });
+
+  // ── 滑块渐变更新工具函数 ────────────────────────────────
+  function updateSliderGradient(slider, color1, color2) {
+    const pct = ((slider.value - slider.min) / (slider.max - slider.min)) * 100;
+    slider.style.background = `linear-gradient(to right, ${color1} 0%, ${color1} ${pct}%, ${color2} ${pct}%, ${color2} 100%)`;
+  }
+
+  // ── 首页温度滑块 ──────────────────────────────────────────
+  const tempSlider = document.getElementById('tempSlider');
+  function syncTempSlider() {
+    document.getElementById('tempValue').textContent = tempSlider.value + '°C';
+    updateSliderGradient(tempSlider, '#F6AD55', '#3B9BDB');
+  }
+  tempSlider.addEventListener('input', syncTempSlider);
+  syncTempSlider(); // 初始化
+
+  // ── 音量滑块 ──────────────────────────────────────────────
+  const volumeSlider = document.getElementById('volumeSlider');
+  function syncVolumeSlider() {
+    updateSliderGradient(volumeSlider, '#3B9BDB', '#CBD5E0');
+  }
+  volumeSlider.addEventListener('input', syncVolumeSlider);
+  syncVolumeSlider();
+
+  // ── 间歇辅热温度 ──────────────────────────────────────────
+  const heatSlider = document.getElementById('heatSlider');
+  function updateHeatTemp(val) {
+    document.getElementById('heatTemp').textContent = val + '°C';
+    updateSliderGradient(heatSlider, '#F6AD55', '#3B9BDB');
+  }
+  heatSlider.addEventListener('input', e => updateHeatTemp(e.target.value));
+  // Toggle 联动禁用
+  document.getElementById('heatToggle').addEventListener('change', function() {
+    const section = heatSlider.closest('.p-4');
+    section.style.opacity = this.checked ? '1' : '0.4';
+    section.style.pointerEvents = this.checked ? '' : 'none';
+  });
+  updateHeatTemp(heatSlider.value);
+
+  // ── 色温调节 ──────────────────────────────────────────────
+  const kelvinSlider = document.getElementById('kelvinSlider');
+  function updateKelvin(val) {
+    document.getElementById('kelvinValue').textContent = val + 'K';
+    const preview = document.getElementById('lightPreview');
+    const text = document.getElementById('lightTempText');
+    if (val <= 3000) {
+      text.textContent = val + 'K 暖黄光';
+      preview.style.background = 'linear-gradient(135deg, #FFEDD5, #FEF3C7)';
+    } else if (val <= 3500) {
+      text.textContent = val + 'K 暖白光';
+      preview.style.background = 'linear-gradient(135deg, #FEF3C7, #FFFBEB)';
+    } else {
+      text.textContent = val + 'K 白光';
+      preview.style.background = 'linear-gradient(135deg, #FFFBEB, #F0F9FF)';
+    }
+  }
+  kelvinSlider.addEventListener('input', e => updateKelvin(e.target.value));
+  // 氛围灯 toggle 联动
+  document.getElementById('lightToggle').addEventListener('change', function() {
+    const lightSection = document.getElementById('lightPreview').closest('.bg-surface.rounded-2xl');
+    const controls = lightSection.querySelector('.p-4.bg-surface-container');
+    const previewEl = document.getElementById('lightPreview');
+    if (!this.checked) {
+      previewEl.style.filter = 'grayscale(1) brightness(0.6)';
+      controls.style.opacity = '0.4';
+      controls.style.pointerEvents = 'none';
+    } else {
+      previewEl.style.filter = '';
+      controls.style.opacity = '1';
+      controls.style.pointerEvents = '';
+    }
+  });
+
+  // ── 季节选择 ──────────────────────────────────────────────
+  function selectSeason(btn) {
+    document.querySelectorAll('.season-btn').forEach(b => {
+      b.classList.remove('border-primary', 'bg-primary-container');
+      b.classList.add('border-outline', 'bg-surface-container');
+      b.querySelector('span').classList.remove('text-primary');
+      b.querySelector('span').classList.add('text-on-surface');
+    });
+    btn.classList.add('border-primary', 'bg-primary-container');
+    btn.classList.remove('border-outline', 'bg-surface-container');
+    btn.querySelector('span').classList.add('text-primary');
+    btn.querySelector('span').classList.remove('text-on-surface');
+    const descs = {
+      winter: '冬季模式：预热至38°C，提前15分钟启动',
+      spring: '春秋模式：预热至32°C，提前10分钟启动',
+      summer: '夏季模式：预热至28°C，提前10分钟启动'
+    };
+    document.getElementById('seasonDesc').textContent = descs[btn.dataset.season];
+  }
+
+  // ── 预热时间选择 ──────────────────────────────────────────
+  function selectPreheat(btn) {
+    document.querySelectorAll('.preheat-btn').forEach(b => {
+      b.classList.remove('bg-primary', 'text-white');
+      b.classList.add('bg-surface-container', 'text-on-surface');
+    });
+    btn.classList.add('bg-primary', 'text-white');
+    btn.classList.remove('bg-surface-container', 'text-on-surface');
+    // 同步说明文字
+    const el = document.querySelector('#page-pre-shower .text-xs.text-on-surface-variant');
+    if (el) el.textContent = `提前${btn.dataset.min}分钟预热`;
+  }
+
+  // ── 日期选择 + 时间自动推算 ───────────────────────────────
+  function selectDate(btn) {
+    document.querySelectorAll('.date-btn').forEach(b => {
+      b.classList.remove('bg-primary', 'text-white');
+      b.classList.add('bg-surface-container', 'text-on-surface');
+    });
+    btn.classList.add('bg-primary', 'text-white');
+    btn.classList.remove('bg-surface-container', 'text-on-surface');
+    const dates = { today: '今天', tomorrow: '明天', custom: '自定义' };
+    document.getElementById('selectedDate').textContent = dates[btn.dataset.day];
+    // 更新默认预约时间为当前时间+30分钟
+    if (btn.dataset.day !== 'custom') {
+      const now = new Date();
+      now.setMinutes(now.getMinutes() + 30);
+      const h = String(now.getHours()).padStart(2, '0');
+      const m = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('selectedTime').textContent = `${h}:${m}`;
+    }
+  }
+  // 页面加载时初始化时间
+  (function initTime() {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() + 30);
+    const h = String(now.getHours()).padStart(2, '0');
+    const m = String(now.getMinutes()).padStart(2, '0');
+    document.getElementById('selectedTime').textContent = `${h}:${m}`;
+  })();
+
+  // ── 确认预约 ──────────────────────────────────────────────
+  let isBooked = false;
+  function confirmBooking() {
+    const btn = document.getElementById('bookingBtn');
+    if (isBooked) {
+      // 取消预约
+      isBooked = false;
+      btn.innerHTML = `<span class="flex items-center justify-center gap-2"><i data-lucide="calendar-check" class="w-5 h-5"></i>确认预约</span>`;
+      btn.classList.remove('bg-success');
+      btn.classList.add('bg-primary');
+      showToast('预约已取消');
+    } else {
+      // 确认预约
+      isBooked = true;
+      const time = document.getElementById('selectedTime').textContent;
+      const date = document.getElementById('selectedDate').textContent;
+      btn.innerHTML = `<span class="flex items-center justify-center gap-2"><i data-lucide="check-circle" class="w-5 h-5"></i>已预约 ${date} ${time} · 点击取消</span>`;
+      btn.classList.add('bg-success');
+      btn.classList.remove('bg-primary');
+      showToast(`预约成功！浴霸将在 ${date} ${time} 启动`);
+    }
+    lucide.createIcons();
+  }
+
+  // ── 播放按钮 ──────────────────────────────────────────────
+  let isPlaying = true;
+  function togglePlay() {
+    isPlaying = !isPlaying;
+    document.getElementById('playIcon').setAttribute('data-lucide', isPlaying ? 'pause' : 'play');
+    lucide.createIcons();
+    showToast(isPlaying ? '▶ 正在播放' : '⏸ 已暂停');
+  }
+
+  // ── 换气时间 ──────────────────────────────────────────────
+  function selectVent(btn) {
+    document.querySelectorAll('.vent-btn').forEach(b => {
+      b.classList.remove('bg-primary', 'text-white');
+      b.classList.add('bg-white', 'text-on-surface');
+    });
+    btn.classList.add('bg-primary', 'text-white');
+    btn.classList.remove('bg-white', 'text-on-surface');
+  }
+
+  // ── 吹干模式 ──────────────────────────────────────────────
+  function selectMode(btn) {
+    document.querySelectorAll('.mode-btn').forEach(b => {
+      b.classList.remove('border-primary', 'bg-primary-container');
+      b.classList.add('border-outline', 'bg-surface-container');
+      b.querySelector('span:first-of-type').classList.remove('text-primary');
+      b.querySelector('span:first-of-type').classList.add('text-on-surface');
+    });
+    btn.classList.add('border-primary', 'bg-primary-container');
+    btn.classList.remove('border-outline', 'bg-surface-container');
+    btn.querySelector('span:first-of-type').classList.add('text-primary');
+    btn.querySelector('span:first-of-type').classList.remove('text-on-surface');
+  }
+
+  // ── 风速调节 ──────────────────────────────────────────────
+  const fanSlider = document.getElementById('fanSlider');
+  function updateFanSpeed(val) {
+    document.getElementById('fanSpeed').textContent = ['低速','中速','高速'][val - 1];
+    updateSliderGradient(fanSlider, '#10B981', '#CBD5E0');
+  }
+  fanSlider.addEventListener('input', e => updateFanSpeed(e.target.value));
+  updateFanSpeed(fanSlider.value);
+
+  // ── PWA Service Worker 注册 ────────────────────────────────
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
+</script>
+
+</body>
+</html>

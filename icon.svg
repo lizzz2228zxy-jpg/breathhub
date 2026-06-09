@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#3B9BDB"/>
+      <stop offset="100%" style="stop-color:#2563EB"/>
+    </linearGradient>
+    <linearGradient id="glow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#60B8E8;stop-opacity:0.6"/>
+      <stop offset="100%" style="stop-color:#3B9BDB;stop-opacity:0"/>
+    </linearGradient>
+  </defs>
+  <!-- Background -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Subtle glow overlay -->
+  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+  
+  <!-- Bath/Shower steam waves -->
+  <path d="M140 310 Q160 280 180 310 Q200 340 220 310" stroke="white" stroke-width="16" stroke-linecap="round" fill="none" opacity="0.5"/>
+  <path d="M220 310 Q240 280 260 310 Q280 340 300 310" stroke="white" stroke-width="16" stroke-linecap="round" fill="none" opacity="0.5"/>
+  <path d="M300 310 Q320 280 340 310 Q360 340 380 310" stroke="white" stroke-width="16" stroke-linecap="round" fill="none" opacity="0.5"/>
+
+  <!-- Central warmth/heat symbol - stylized heater fan -->
+  <circle cx="256" cy="230" r="90" fill="white" opacity="0.12"/>
+  <circle cx="256" cy="230" r="62" fill="white" opacity="0.18"/>
+  
+  <!-- Wind/fan blades -->
+  <path d="M256 175 C256 175 230 190 228 215 C226 235 245 248 256 248 C256 248 242 225 252 205 C258 192 270 182 280 178 C272 172 264 170 256 175Z" fill="white" opacity="0.9"/>
+  <path d="M311 230 C311 230 296 205 272 203 C252 201 239 220 239 231 C239 231 262 217 282 227 C295 233 305 245 309 255 C315 247 318 239 311 230Z" fill="white" opacity="0.9"/>
+  <path d="M256 285 C256 285 282 270 284 245 C286 225 267 212 256 212 C256 212 270 235 260 255 C254 268 242 278 232 282 C240 288 248 290 256 285Z" fill="white" opacity="0.9"/>
+  <!-- Center hub -->
+  <circle cx="256" cy="230" r="22" fill="white"/>
+  <circle cx="256" cy="230" r="10" fill="#3B9BDB"/>
+
+  <!-- "B" lettermark subtle -->
+  <!-- Removed for cleaner look -->
+  
+  <!-- Bottom wave (bath) -->
+  <path d="M100 390 Q150 360 200 385 Q250 410 300 385 Q350 360 400 390 L420 430 Q370 410 320 430 Q270 450 220 430 Q170 410 130 430 Z" fill="white" opacity="0.2"/>
+  <path d="M80 420 Q130 395 185 418 Q240 440 295 418 Q350 395 415 420 L430 460 L70 460 Z" fill="white" opacity="0.15"/>
+</svg>
